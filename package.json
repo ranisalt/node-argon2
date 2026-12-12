@@ -64,18 +64,18 @@
     "node-gyp-build": "^4.8.4"
   },
   "devDependencies": {
-    "@tsconfig/node22": "22.0.6",
+    "@tsconfig/node22": "22.0.8",
     "@types/node": "24.19.2",
-    "node-gyp": "13.1.0",
-    "oxfmt": "0.75.0",
-    "oxlint": "1.90.0",
+    "node-gyp": "13.2.0",
+    "oxfmt": "0.82.0",
+    "oxlint": "1.97.0",
     "prebuildify": "6.0.1",
     "typescript": "7.0.2"
   },
   "engines": {
     "node": ">=16.17.0"
   },
-  "packageManager": "npm@12.2.1",
+  "packageManager": "npm@12.2.3",
   "collective": {
     "type": "opencollective",
     "url": "https://opencollective.com/node-argon2"
