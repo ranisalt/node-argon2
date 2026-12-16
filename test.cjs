@@ -190,6 +190,14 @@ describe("verify", () => {
     assert(await argon2.verify(await argon2.hash(password, { associatedData }), "password"));
   });
 
+  it("verify with all-digit associated data", async () => {
+    // @phc/format parses an all-digit data= value as a number
+    const digits = Buffer.from("1234", "base64");
+    const hash = await argon2.hash(password, { associatedData: digits });
+    assert.match(hash, /data=1234\$/u);
+    assert(await argon2.verify(hash, password));
+  });
+
   it("verify with secret", async () => {
     assert(
       await argon2.verify(await argon2.hash(password, { secret }), "password", {

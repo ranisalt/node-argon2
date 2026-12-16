@@ -189,7 +189,8 @@ async function verify(digest, password, options = {}) {
   const { secret = Buffer.alloc(0) } = options;
 
   const expected = await bindingsHash({
-    data: Buffer.from(data, "base64"),
+    // @phc/format turns all-digit values into numbers; its regex rejects leading zeros, so String() round-trips.
+    data: Buffer.from(String(data), "base64"),
     hashLength: actual.byteLength,
     m: Number(m),
     p: Number(p),
