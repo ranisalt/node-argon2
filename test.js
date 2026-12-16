@@ -210,6 +210,10 @@ describe("verify", () => {
     );
   });
 
+  it("verify old hash format", async () => {
+    await assert.rejects(argon2.verify(hashes.oldFormat, password), /argon2@0\.x/u);
+  });
+
   it("verify invalid hash function", async () => {
     assert.equal(
       await argon2.verify(

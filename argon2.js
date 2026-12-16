@@ -126,6 +126,7 @@ export function needsRehash(digest, options = {}) {
  * @param {Object} [options] The current parameters for Argon2
  * @param {Buffer} [options.secret]
  * @returns {Promise<boolean>} `true` if the digest parameters matches the hash generated from `password`, otherwise `false`
+ * @throws {RangeError} If the digest uses an Argon2 version other than 0x13 (19)
  */
 export async function verify(digest, password, options = {}) {
   const { id, ...rest } = deserialize(digest);
@@ -141,7 +142,9 @@ export async function verify(digest, password, options = {}) {
   } = rest;
 
   if (version !== 0x13) {
-    return false;
+    throw new RangeError(
+      `Argon2 version ${version ?? 0x10} is not supported by node:crypto, use argon2@0.x to verify this hash`,
+    );
   }
 
   const { secret = Buffer.alloc(0) } = options;
