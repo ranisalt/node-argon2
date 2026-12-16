@@ -171,6 +171,17 @@ describe("needsRehash", () => {
     assert(argon2.needsRehash(hash));
     assert(!argon2.needsRehash(hash, { timeCost: 2 }));
   });
+
+  it("needs rehash different type", () => {
+    assert(argon2.needsRehash(hashes.argon2i));
+    assert(!argon2.needsRehash(hashes.argon2i, { type: argon2.argon2i }));
+  });
+
+  it("needs rehash different hash length", async () => {
+    const hash = await argon2.hash(password, { hashLength: 16 });
+    assert(argon2.needsRehash(hash));
+    assert(!argon2.needsRehash(hash, { hashLength: 16 }));
+  });
 });
 
 describe("verify", () => {

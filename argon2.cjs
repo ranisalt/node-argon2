@@ -140,20 +140,26 @@ module.exports.hash = hash;
  * @param {number} [options.memoryCost=65536]
  * @param {number} [options.parallelism=4]
  * @param {number} [options.version=0x13]
+ * @param {number} [options.hashLength=32]
+ * @param {keyof typeof names} [options.type=argon2id]
  * @returns {boolean} `true` if the digest parameters do not match the parameters in `options`, otherwise `false`
  */
 function needsRehash(digest, options = {}) {
-  const { memoryCost, timeCost, parallelism, version } = {
+  const { hashLength, memoryCost, timeCost, parallelism, type, version } = {
     ...defaults,
     ...options,
   };
 
   const {
+    id,
     version: v,
     params: { m, t, p },
+    hash: actual,
   } = deserialize(digest);
 
   return (
+    id !== names[type] ||
+    actual.byteLength !== hashLength ||
     Number(v) !== Number(version) ||
     Number(m) !== Number(memoryCost) ||
     Number(t) !== Number(timeCost) ||
