@@ -96,8 +96,8 @@ describe("set options", () => {
     assert.match(await argon2.hash(password, { timeCost: 4 }), /t=4/u);
   });
 
-  it("hash with high time cost", () => {
-    assert.rejects(
+  it("hash with high time cost", async () => {
+    await assert.rejects(
       argon2.hash(password, { timeCost: Number.MAX_SAFE_INTEGER }),
       RangeError,
       "Time cost is too large",
@@ -109,8 +109,8 @@ describe("set options", () => {
     assert.match(await argon2.hash(password, { hashLength: 4 }), /\$[^$]{6}$/u);
   });
 
-  it("hash with high hash length", () => {
-    assert.rejects(
+  it("hash with high hash length", async () => {
+    await assert.rejects(
       argon2.hash(password, { hashLength: Number.MAX_SAFE_INTEGER }),
       RangeError,
       "Hash length is too large",
@@ -121,8 +121,8 @@ describe("set options", () => {
     assert.match(await argon2.hash(password, { memoryCost: 1 << 13 }), /m=8192/u);
   });
 
-  it("hash with high memory cost", () => {
-    assert.rejects(
+  it("hash with high memory cost", async () => {
+    await assert.rejects(
       argon2.hash(password, { memoryCost: Number.MAX_SAFE_INTEGER }),
       RangeError,
       "Memory cost is too large",
@@ -133,8 +133,8 @@ describe("set options", () => {
     assert.match(await argon2.hash(password, { parallelism: 2 }), /p=2/u);
   });
 
-  it("hash with high parallelism", () => {
-    assert.rejects(
+  it("hash with high parallelism", async () => {
+    await assert.rejects(
       argon2.hash(password, { parallelism: Number.MAX_SAFE_INTEGER }),
       RangeError,
       "Parallelism is too large",
