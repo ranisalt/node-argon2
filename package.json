@@ -68,7 +68,7 @@
     "@types/node": "24.19.2",
     "node-gyp": "13.2.0",
     "oxfmt": "0.82.0",
-    "oxlint": "1.97.0",
+    "oxlint": "1.98.0",
     "prebuildify": "6.0.1",
     "typescript": "7.0.2"
   },
