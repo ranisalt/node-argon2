@@ -49,6 +49,21 @@ const defaults = {
  */
 
 /**
+ * Fills in the defaults, treating options explicitly set to `undefined` as omitted
+ *
+ * @template {object} T
+ * @param {T | undefined} options
+ * @returns {typeof defaults & T}
+ */
+function withDefaults(options) {
+  /** @type {T} */
+  const given = Object.fromEntries(
+    Object.entries({ ...options }).filter(([, value]) => value !== undefined),
+  );
+  return { ...defaults, ...given };
+}
+
+/**
  * Hashes a password with Argon2, producing a raw hash
  *
  * @overload
@@ -69,7 +84,7 @@ const defaults = {
  * @param {HashOptions & { raw?: boolean }} [options] The parameters for Argon2
  */
 async function hash(password, options) {
-  const { raw, salt: _salt, ...rest } = { ...defaults, ...options };
+  const { raw, salt: _salt, ...rest } = withDefaults(options);
 
   if (rest.hashLength > 2 ** 32 - 1) {
     throw new RangeError("Hash length is too large");
@@ -145,10 +160,7 @@ module.exports.hash = hash;
  * @returns {boolean} `true` if the digest parameters do not match the parameters in `options`, otherwise `false`
  */
 function needsRehash(digest, options = {}) {
-  const { hashLength, memoryCost, timeCost, parallelism, type, version } = {
-    ...defaults,
-    ...options,
-  };
+  const { hashLength, memoryCost, timeCost, parallelism, type, version } = withDefaults(options);
 
   const {
     id,

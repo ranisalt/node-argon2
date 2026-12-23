@@ -9,6 +9,16 @@ const salt = Buffer.alloc(16, "salt");
 const associatedData = Buffer.alloc(16, "ad");
 const secret = Buffer.alloc(16, "secret");
 
+// Options explicitly set to undefined, which must fall back to the defaults
+const undefinedOptions = {
+  hashLength: undefined,
+  memoryCost: undefined,
+  parallelism: undefined,
+  timeCost: undefined,
+  type: undefined,
+  version: undefined,
+};
+
 // Hashes for argon2i and argon2d with default options
 const hashes = {
   argon2d:
@@ -141,6 +151,17 @@ describe("set options", () => {
     );
   });
 
+  it("hash with undefined options uses the defaults", async () => {
+    assert.equal(hashes.argon2id, await argon2.hash(password, { ...undefinedOptions, salt }));
+    assert(
+      hashes.rawArgon2id.equals(await argon2.hash(password, { raw: true, salt, type: undefined })),
+    );
+  });
+
+  it("hash with undefined version can be verified", async () => {
+    assert(await argon2.verify(await argon2.hash(password, { version: undefined }), password));
+  });
+
   it("hash with all options", async () => {
     assert.match(
       await argon2.hash(password, {
@@ -175,6 +196,12 @@ describe("needsRehash", () => {
   it("needs rehash different type", () => {
     assert(argon2.needsRehash(hashes.argon2i));
     assert(!argon2.needsRehash(hashes.argon2i, { type: argon2.argon2i }));
+  });
+
+  it("does not need rehash with undefined options", () => {
+    for (const option of Object.keys(undefinedOptions)) {
+      assert(!argon2.needsRehash(hashes.argon2id, { [option]: undefined }), option);
+    }
   });
 
   it("needs rehash different hash length", async () => {
