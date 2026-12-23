@@ -92,6 +92,21 @@ describe("hash", () => {
 });
 
 describe("set options", () => {
+  // Negative values would wrap around to huge unsigned integers in the native addon
+  for (const [option, message] of [
+    ["hashLength", "Hash length is too small"],
+    ["memoryCost", "Memory cost is too small"],
+    ["parallelism", "Parallelism is too small"],
+    ["timeCost", "Time cost is too small"],
+  ]) {
+    it(`hash with negative ${option}`, async () => {
+      await assert.rejects(argon2.hash(password, { [option]: -1 }), {
+        message,
+        name: "RangeError",
+      });
+    });
+  }
+
   it("hash with time cost", async () => {
     assert.match(await argon2.hash(password, { timeCost: 4 }), /t=4/u);
   });
