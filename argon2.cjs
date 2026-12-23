@@ -75,16 +75,32 @@ async function hash(password, options) {
     throw new RangeError("Hash length is too large");
   }
 
+  if (rest.hashLength < 0) {
+    throw new RangeError("Hash length is too small");
+  }
+
   if (rest.memoryCost > 2 ** 32 - 1) {
     throw new RangeError("Memory cost is too large");
+  }
+
+  if (rest.memoryCost < 0) {
+    throw new RangeError("Memory cost is too small");
   }
 
   if (rest.timeCost > 2 ** 32 - 1) {
     throw new RangeError("Time cost is too large");
   }
 
+  if (rest.timeCost < 0) {
+    throw new RangeError("Time cost is too small");
+  }
+
   if (rest.parallelism > 2 ** 24 - 1) {
     throw new RangeError("Parallelism is too large");
+  }
+
+  if (rest.parallelism < 0) {
+    throw new RangeError("Parallelism is too small");
   }
 
   const salt = _salt ?? (await generateSalt(16));
