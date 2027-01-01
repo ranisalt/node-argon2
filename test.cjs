@@ -1,3 +1,4 @@
+/* oxlint-disable eslint/max-lines */
 const assert = require("node:assert/strict");
 const { describe, it } = require("node:test");
 const argon2 = require("./argon2.cjs");
@@ -116,6 +117,51 @@ describe("set options", () => {
       });
     });
   }
+
+  for (const [option, message] of [
+    ["hashLength", "Hash length must be an integer"],
+    ["memoryCost", "Memory cost must be an integer"],
+    ["parallelism", "Parallelism must be an integer"],
+    ["timeCost", "Time cost must be an integer"],
+    ["type", "Type must be an integer"],
+    ["version", "Version must be an integer"],
+  ]) {
+    it(`hash with non-integer ${option}`, async () => {
+      // oxlint-disable-next-line unicorn/no-null
+      const values = [1.5, "1.5", Number.NaN, null];
+      await Promise.all(
+        values.map((value) =>
+          assert.rejects(argon2.hash(password, { [option]: value, raw: true }), {
+            message,
+            name: "RangeError",
+          }),
+        ),
+      );
+    });
+  }
+
+  for (const [option, value, message] of [
+    ["type", -1, "Type is too small"],
+    ["type", 3, "Type is too large"],
+    // Would wrap around to argon2id in the native addon
+    ["type", 2 ** 32 + argon2id, "Type is too large"],
+    ["version", -1, "Version is too small"],
+    ["version", 2 ** 32 + 0x13, "Version is too large"],
+  ]) {
+    it(`hash with ${option} ${value}`, async () => {
+      await assert.rejects(argon2.hash(password, { [option]: value, raw: true }), {
+        message,
+        name: "RangeError",
+      });
+    });
+  }
+
+  it("hash with numeric string options", async () => {
+    assert.match(
+      await argon2.hash(password, { memoryCost: "8192", parallelism: "2", timeCost: "4" }),
+      /m=8192,t=4,p=2/u,
+    );
+  });
 
   it("hash with time cost", async () => {
     assert.match(await argon2.hash(password, { timeCost: 4 }), /t=4/u);
@@ -285,6 +331,32 @@ describe("verify", () => {
   it("verify old hash format", async () => {
     // Older hashes did not contain the v (version) parameter
     assert(await argon2.verify(hashes.oldFormat, "password"));
+  });
+
+  // Each digest has a single invalid parameter, the others are cheap to compute
+  for (const [params, message] of [
+    ["v=19$m=-1,t=3,p=1", "Memory cost is too small"],
+    ["v=19$m=64,t=-1,p=1", "Time cost is too small"],
+    ["v=19$m=64,t=3,p=-1", "Parallelism is too small"],
+    ["v=19$m=4294967360,t=3,p=1", "Memory cost is too large"],
+    ["v=19$m=64,t=4294967299,p=1", "Time cost is too large"],
+    ["v=19$m=64,t=3,p=16777216", "Parallelism is too large"],
+    ["v=4294967315$m=64,t=3,p=1", "Version is too large"],
+    ["v=19$m=64,p=1", "Time cost must be an integer"],
+  ]) {
+    it(`verify digest with ${params}`, async () => {
+      const digest = `$argon2id$${params}$c2FsdHNhbHRzYWx0c2FsdA$rBWULD5jOGpQy32rLvGcmvQMVqIVNAmrCtekWvUA8bw`;
+      await assert.rejects(argon2.verify(digest, password), { message, name: "RangeError" });
+    });
+  }
+
+  it("verify digest with fractional parameters", async () => {
+    // Older versions truncated the costs to hash, but wrote them as given to the digest
+    const hash = await argon2.hash(password, { memoryCost: 64, parallelism: 1, timeCost: 3 });
+    const digest = hash.replace("m=64,t=3,p=1", "m=64.5,t=3.5,p=1.5");
+    assert.match(digest, /m=64\.5,t=3\.5,p=1\.5/u);
+    assert(await argon2.verify(digest, password));
+    assert(!(await argon2.verify(digest, "passworld")));
   });
 
   it("verify invalid hash function", async () => {

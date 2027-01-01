@@ -64,6 +64,42 @@ function withDefaults(options) {
 }
 
 /**
+ * Rejects numbers that the native addon would wrap around or truncate. Numeric strings are allowed
+ *
+ * @param {string} name
+ * @param {unknown} value
+ * @param {number} max
+ */
+function assertUnsigned(name, value, max) {
+  const number = Number(value);
+
+  if (number > max) {
+    throw new RangeError(`${name} is too large`);
+  }
+
+  if (number < 0) {
+    throw new RangeError(`${name} is too small`);
+  }
+
+  // Number() turns other types, such as null, into integers
+  if (!["number", "string"].includes(typeof value) || !Number.isInteger(number)) {
+    throw new RangeError(`${name} must be an integer`);
+  }
+}
+
+/**
+ * Validates the parameters that are given as options to `hash` and read from the digest by `verify`
+ *
+ * @param {{ memoryCost: unknown, timeCost: unknown, parallelism: unknown, version: unknown }} costs
+ */
+function assertCosts({ memoryCost, timeCost, parallelism, version }) {
+  assertUnsigned("Memory cost", memoryCost, 2 ** 32 - 1);
+  assertUnsigned("Time cost", timeCost, 2 ** 32 - 1);
+  assertUnsigned("Parallelism", parallelism, 2 ** 24 - 1);
+  assertUnsigned("Version", version, 2 ** 32 - 1);
+}
+
+/**
  * Hashes a password with Argon2, producing a raw hash
  *
  * @overload
@@ -86,37 +122,9 @@ function withDefaults(options) {
 async function hash(password, options) {
   const { raw, salt: _salt, ...rest } = withDefaults(options);
 
-  if (rest.hashLength > 2 ** 32 - 1) {
-    throw new RangeError("Hash length is too large");
-  }
-
-  if (rest.hashLength < 0) {
-    throw new RangeError("Hash length is too small");
-  }
-
-  if (rest.memoryCost > 2 ** 32 - 1) {
-    throw new RangeError("Memory cost is too large");
-  }
-
-  if (rest.memoryCost < 0) {
-    throw new RangeError("Memory cost is too small");
-  }
-
-  if (rest.timeCost > 2 ** 32 - 1) {
-    throw new RangeError("Time cost is too large");
-  }
-
-  if (rest.timeCost < 0) {
-    throw new RangeError("Time cost is too small");
-  }
-
-  if (rest.parallelism > 2 ** 24 - 1) {
-    throw new RangeError("Parallelism is too large");
-  }
-
-  if (rest.parallelism < 0) {
-    throw new RangeError("Parallelism is too small");
-  }
+  assertUnsigned("Hash length", rest.hashLength, 2 ** 32 - 1);
+  assertUnsigned("Type", rest.type, argon2id);
+  assertCosts(rest);
 
   const salt = _salt ?? (await generateSalt(16));
 
@@ -220,18 +228,25 @@ async function verify(digest, password, options = {}) {
     hash: actual,
   } = rest;
 
+  // Older versions of `hash` truncated fractional costs, but wrote them as given to the digest
+  const memoryCost = Math.trunc(Number(m));
+  const parallelism = Math.trunc(Number(p));
+  const timeCost = Math.trunc(Number(t));
+
+  assertCosts({ memoryCost, parallelism, timeCost, version });
+
   const { secret = Buffer.alloc(0) } = options;
 
   const expected = await bindingsHash({
     // @phc/format turns all-digit values into numbers; its regex rejects leading zeros, so String() round-trips.
     data: Buffer.from(String(data), "base64"),
     hashLength: actual.byteLength,
-    m: Number(m),
-    p: Number(p),
+    m: memoryCost,
+    p: parallelism,
     password: Buffer.from(password),
     salt,
     secret,
-    t: Number(t),
+    t: timeCost,
     type: types[id],
     version: Number(version),
   });
